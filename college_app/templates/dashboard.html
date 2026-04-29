@@ -1,0 +1,172 @@
+{% extends 'base.html' %}
+{% block title %}Дашборд{% endblock %}
+{% block topbar_title %}Дашборд{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">Обзор успеваемости</div>
+        <div class="page-subtitle">Инновационный технический колледж г. Алматы — 2024 уч. год</div>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon blue"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg></div>
+        <div class="stat-label">Студентов</div>
+        <div class="stat-value">{{ total_students }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon purple"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg></div>
+        <div class="stat-label">Групп</div>
+        <div class="stat-value">{{ total_groups }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon blue"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg></div>
+        <div class="stat-label">Предметов</div>
+        <div class="stat-value">{{ total_subjects }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon green"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+        <div class="stat-label">Посещаемость</div>
+        <div class="stat-value">{{ attendance_pct }}%</div>
+        <div class="stat-sub">{{ present_count }} из {{ present_count|add:absent_count|add:late_count }} занятий</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon yellow"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/><path d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/></svg></div>
+        <div class="stat-label">Средний балл</div>
+        <div class="stat-value">{{ avg_grade }}</div>
+        <div class="stat-sub">по всем предметам</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon red"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+        <div class="stat-label">Пропуски</div>
+        <div class="stat-value">{{ absent_count }}</div>
+        <div class="stat-sub">Опоздания: {{ late_count }}</div>
+    </div>
+</div>
+
+<div class="charts-grid">
+    <div class="card">
+        <div class="card-header"><div class="card-title">Посещаемость по месяцам</div></div>
+        <div class="card-body"><canvas id="attChart" height="90"></canvas></div>
+    </div>
+    <div class="card">
+        <div class="card-header"><div class="card-title">Статусы посещаемости</div></div>
+        <div class="card-body"><canvas id="doughnutChart" height="200"></canvas></div>
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+    <div class="card">
+        <div class="card-header"><div class="card-title">Средний балл по предметам</div></div>
+        <div class="card-body"><canvas id="barChart" height="120"></canvas></div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">Топ пропускающих</div>
+            <a href="{% url 'attendance_list' %}?status=absent" class="btn btn-outline btn-sm">Все →</a>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>#</th><th>Студент</th><th>Группа</th><th>Пропусков</th></tr></thead>
+                <tbody>
+                {% for st in top_absent %}
+                <tr>
+                    <td style="color:var(--muted);">{{ forloop.counter }}</td>
+                    <td><a href="{% url 'student_detail' st.pk %}" style="color:var(--primary);font-weight:600;">{{ st.full_name }}</a></td>
+                    <td style="color:var(--muted);">{{ st.group.name }}</td>
+                    <td><span class="badge badge-absent">{{ st.absent_count }}</span></td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <div class="card-title">Статистика по группам</div>
+        <a href="{% url 'groups_list' %}" class="btn btn-outline btn-sm">Подробнее →</a>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Группа</th><th>Специальность</th><th>Смена</th><th>Студентов</th><th>Посещаемость</th></tr></thead>
+            <tbody>
+            {% for g in groups_stats %}
+            <tr>
+                <td style="font-weight:700;">{{ g.name }}</td>
+                <td style="color:var(--muted);font-size:12px;">{{ g.specialty.name }}</td>
+                <td>{{ g.shift }}–я</td>
+                <td>{{ g.student_count }}</td>
+                <td>
+                    {% if g.total_att %}
+                    {% with pct=g.present|floatformat:0 %}
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <div class="progress-bar-wrap" style="flex:1;max-width:100px;">
+                            <div class="progress-bar {% if g.present < g.total_att|add:'-50' %}red{% else %}green{% endif %}" style="width:{% widthratio g.present g.total_att 100 %}%"></div>
+                        </div>
+                        <span style="font-size:12px;font-weight:600;">{% widthratio g.present g.total_att 100 %}%</span>
+                    </div>
+                    {% endwith %}
+                    {% else %}—{% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+const labels = {{ chart_labels|safe }};
+const presentData = {{ chart_present|safe }};
+const absentData = {{ chart_absent|safe }};
+
+new Chart(document.getElementById('attChart'), {
+    type: 'bar',
+    data: {
+        labels: labels,
+        datasets: [
+            { label: 'Присутствовал', data: presentData, backgroundColor: 'rgba(5,150,105,0.75)', borderRadius: 4, stack: 'a' },
+            { label: 'Пропустил',     data: absentData,  backgroundColor: 'rgba(220,38,38,0.55)',  borderRadius: 4, stack: 'a' },
+        ]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { position: 'bottom', labels: { font: { size: 12 } } } },
+        scales: { y: { beginAtZero: true, stacked: true, grid: { color: '#f0f4f8' } }, x: { stacked: true, grid: { display: false } } }
+    }
+});
+
+new Chart(document.getElementById('doughnutChart'), {
+    type: 'doughnut',
+    data: {
+        labels: ['Присутствовал', 'Отсутствовал', 'Опоздал'],
+        datasets: [{ data: [{{ present_count }}, {{ absent_count }}, {{ late_count }}],
+            backgroundColor: ['rgba(5,150,105,0.8)', 'rgba(220,38,38,0.8)', 'rgba(217,119,6,0.8)'],
+            borderWidth: 2, borderColor: '#fff' }]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } }, cutout: '60%' }
+});
+
+new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: {
+        labels: {{ subj_labels|safe }},
+        datasets: [{ label: 'Средний балл', data: {{ subj_avgs|safe }},
+            backgroundColor: 'rgba(29,78,216,0.15)', borderColor: '#1d4ed8', borderWidth: 2, borderRadius: 6 }]
+    },
+    options: {
+        indexAxis: 'y',
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: { x: { min: 0, max: 100, grid: { color: '#f0f4f8' } }, y: { grid: { display: false }, ticks: { font: { size: 11 } } } }
+    }
+});
+</script>
+{% endblock %}

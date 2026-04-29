@@ -1,0 +1,36 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход | INTC Алматы</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+<div class="login-wrap">
+    <div class="login-card">
+        <div class="login-header">
+            <div class="login-badge">INTC</div>
+            <div class="login-title">ИТК Алматы</div>
+            <div class="login-subtitle">Система аналитики успеваемости и посещаемости</div>
+        </div>
+        {% if form.errors %}
+        <ul class="errorlist"><li>Неверный логин или пароль</li></ul>
+        {% endif %}
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-group">
+                <label>Логин</label>
+                <input type="text" name="username" class="form-control" placeholder="admin" autofocus>
+            </div>
+            <div class="form-group">
+                <label>Пароль</label>
+                <input type="password" name="password" class="form-control" placeholder="••••••••">
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:11px;margin-top:6px;">Войти</button>
+        </form>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block title %}{{ student.full_name }}{% endblock %}
+{% block topbar_title %}Карточка студента{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">{{ student.full_name }}</div>
+        <div class="page-subtitle">{{ student.group.name }} — {{ student.group.specialty.name }}</div>
+    </div>
+    <a href="{% url 'students_list' %}" class="btn btn-outline">← Назад</a>
+</div>
+
+<div class="detail-grid" style="margin-bottom:16px;">
+    <div class="card">
+        <div class="card-header"><div class="card-title">Информация</div></div>
+        <div class="card-body">
+            <div class="info-row"><span class="info-label">Группа</span><strong>{{ student.group.name }}</strong></div>
+            <div class="info-row"><span class="info-label">Специальность</span>{{ student.group.specialty.name }}</div>
+            <div class="info-row"><span class="info-label">Год обучения</span>{{ student.group.year_of_study }}-й курс</div>
+            <div class="info-row"><span class="info-label">Смена</span>{{ student.group.shift }}-я</div>
+            <div class="info-row"><span class="info-label">Email</span>{{ student.email|default:"—" }}</div>
+            <div class="info-row" style="border:none;"><span class="info-label">Дата рождения</span>{{ student.birth_date|date:"d.m.Y"|default:"—" }}</div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header"><div class="card-title">Статистика</div></div>
+        <div class="card-body">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                <div style="text-align:center;padding:14px;background:var(--bg);border-radius:10px;">
+                    <div style="font-size:28px;font-weight:900;color:var(--primary);">{{ avg_grade }}</div>
+                    <div style="font-size:12px;color:var(--muted);margin-top:3px;">Средний балл</div>
+                </div>
+                <div style="text-align:center;padding:14px;background:var(--bg);border-radius:10px;">
+                    <div style="font-size:28px;font-weight:900;color:var(--success);">{{ att_pct }}%</div>
+                    <div style="font-size:12px;color:var(--muted);margin-top:3px;">Посещаемость</div>
+                </div>
+                <div style="text-align:center;padding:14px;background:var(--danger-light);border-radius:10px;">
+                    <div style="font-size:28px;font-weight:900;color:var(--danger);">{{ absent }}</div>
+                    <div style="font-size:12px;color:var(--danger);margin-top:3px;">Пропусков</div>
+                </div>
+                <div style="text-align:center;padding:14px;background:var(--warning-light);border-radius:10px;">
+                    <div style="font-size:28px;font-weight:900;color:var(--warning);">{{ late }}</div>
+                    <div style="font-size:12px;color:var(--warning);margin-top:3px;">Опозданий</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+    <div class="card">
+        <div class="card-header"><div class="card-title">Оценки</div></div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Предмет</th><th>Тип</th><th>Балл</th><th>Дата</th></tr></thead>
+                <tbody>
+                {% for g in grades %}
+                <tr>
+                    <td style="font-size:12px;">{{ g.subject.name }}</td>
+                    <td><span class="badge badge-{{ g.exam_type }}">{{ g.get_exam_type_display }}</span></td>
+                    <td><span class="{% if g.grade_value >= 75 %}grade-high{% elif g.grade_value >= 55 %}grade-mid{% else %}grade-low{% endif %}">{{ g.grade_value }}</span></td>
+                    <td style="color:var(--muted);font-size:12px;">{{ g.grade_date|date:"d.m.Y" }}</td>
+                </tr>
+                {% empty %}<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px;">Нет оценок</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header"><div class="card-title">Посещаемость (последние 20)</div></div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Дата</th><th>Предмет</th><th>Статус</th></tr></thead>
+                <tbody>
+                {% for a in attendance %}
+                <tr>
+                    <td style="color:var(--muted);font-size:12px;">{{ a.lesson_date|date:"d.m.Y" }}</td>
+                    <td style="font-size:12px;">{{ a.subject.name }}</td>
+                    <td><span class="badge badge-{{ a.status }}">{{ a.get_status_display }}</span></td>
+                </tr>
+                {% empty %}<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:20px;">Нет записей</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

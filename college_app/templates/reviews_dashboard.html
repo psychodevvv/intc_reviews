@@ -1,0 +1,248 @@
+{% extends 'base.html' %}
+{% block title %}Аналитика отзывов{% endblock %}
+{% block topbar_title %}Аналитика отзывов — 2ГИС{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">Репутация колледжа</div>
+        <div class="page-subtitle">Инновационный технический колледж г. Алматы — данные с 2ГИС</div>
+    </div>
+    <a href="{% url 'reviews_list' %}" class="btn-primary">Все отзывы →</a>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon blue">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"/></svg>
+        </div>
+        <div class="stat-label">Всего отзывов</div>
+        <div class="stat-value">{{ total }}</div>
+        <div class="stat-sub">с 2ГИС</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon yellow">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
+        </div>
+        <div class="stat-label">Средний рейтинг</div>
+        <div class="stat-value">{{ avg_rating }}</div>
+        <div class="stat-sub">из 5.00 звёзд</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon green">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
+        <div class="stat-label">Позитивных (4–5★)</div>
+        <div class="stat-value">{{ pos }}</div>
+        <div class="stat-sub">{% widthratio pos total 100 %}% от всех</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon red">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
+        <div class="stat-label">Негативных (1–2★)</div>
+        <div class="stat-value">{{ neg }}</div>
+        <div class="stat-sub">{% widthratio neg total 100 %}% от всех</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon purple">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        </div>
+        <div class="stat-label">Нейтральных (3★)</div>
+        <div class="stat-value">{{ neu }}</div>
+        <div class="stat-sub">{% widthratio neu total 100 %}% от всех</div>
+    </div>
+</div>
+
+<div class="charts-grid">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">Динамика рейтинга по месяцам</div>
+        </div>
+        <div style="position:relative;height:240px">
+            <canvas id="monthlyChart"></canvas>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">Распределение оценок</div>
+        </div>
+        <div style="position:relative;height:240px">
+            <canvas id="ratingChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="charts-grid" style="margin-top:1rem">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">Тональность по годам</div>
+        </div>
+        <div style="position:relative;height:220px">
+            <canvas id="sentimentChart"></canvas>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">Ключевые слова</div>
+        </div>
+        <div id="wordCloud" style="padding:0.5rem 0;display:flex;flex-wrap:wrap;gap:6px;max-height:220px;overflow-y:auto"></div>
+    </div>
+</div>
+
+<div class="charts-grid" style="margin-top:1rem">
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">Самые залайканные отзывы</div>
+        </div>
+        <div id="likedList" style="max-height:340px;overflow-y:auto"></div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">Последние отзывы</div>
+            <div style="display:flex;gap:6px">
+                <button class="review-filter-btn active" data-r="0">Все</button>
+                <button class="review-filter-btn" data-r="5">★★★★★</button>
+                <button class="review-filter-btn" data-r="1">★</button>
+            </div>
+        </div>
+        <div id="recentList" style="max-height:340px;overflow-y:auto"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+const MONTHLY_LABELS = {{ monthly_labels|safe }};
+const MONTHLY_COUNTS = {{ monthly_counts|safe }};
+const MONTHLY_AVGS   = {{ monthly_avgs|safe }};
+const YEARLY_DATA    = {{ yearly_data|safe }};
+const BY_RATING      = {{ by_rating|safe }};
+const TOP_WORDS      = {{ top_words|safe }};
+const TOP_LIKED      = {{ top_liked|safe }};
+const RECENT         = {{ recent|safe }};
+
+new Chart(document.getElementById('monthlyChart'), {
+    data: {
+        labels: MONTHLY_LABELS,
+        datasets: [
+            {type:'bar', label:'Кол-во отзывов', data: MONTHLY_COUNTS,
+             backgroundColor:'rgba(29,78,216,0.15)', borderColor:'#1d4ed8',
+             borderWidth:1, borderRadius:3, yAxisID:'y1'},
+            {type:'line', label:'Средний рейтинг', data: MONTHLY_AVGS,
+             borderColor:'#d97706', backgroundColor:'transparent',
+             tension:0.4, pointRadius:3, pointBackgroundColor:'#d97706',
+             borderWidth:2, yAxisID:'y2'}
+        ]
+    },
+    options:{responsive:true, maintainAspectRatio:false,
+        plugins:{legend:{display:false}},
+        scales:{
+            x:{ticks:{maxRotation:45, font:{size:10}, autoSkip:true, maxTicksLimit:14}, grid:{display:false}},
+            y1:{position:'left', title:{display:true, text:'Отзывы', font:{size:11}}, grid:{color:'rgba(0,0,0,0.05)'}},
+            y2:{position:'right', min:1, max:5, title:{display:true, text:'Рейтинг', font:{size:11}}, grid:{display:false}}
+        }
+    }
+});
+
+new Chart(document.getElementById('ratingChart'), {
+    type:'bar',
+    data:{
+        labels:['1★','2★','3★','4★','5★'],
+        datasets:[{
+            data:[BY_RATING['1'],BY_RATING['2'],BY_RATING['3'],BY_RATING['4'],BY_RATING['5']],
+            backgroundColor:['#fca5a5','#fcd34d','#d1d5db','#6ee7b7','#34d399'],
+            borderWidth:0, borderRadius:5
+        }]
+    },
+    options:{responsive:true, maintainAspectRatio:false,
+        plugins:{legend:{display:false}},
+        scales:{y:{grid:{color:'rgba(0,0,0,0.05)'}}, x:{grid:{display:false}}}
+    }
+});
+
+new Chart(document.getElementById('sentimentChart'), {
+    type:'bar',
+    data:{
+        labels: YEARLY_DATA.map(d=>d.year),
+        datasets:[
+            {label:'Позитив', data:YEARLY_DATA.map(d=>d.pos), backgroundColor:'#34d399', borderRadius:3, stack:'s'},
+            {label:'Нейтрал', data:YEARLY_DATA.map(d=>d.neu), backgroundColor:'#d1d5db', stack:'s'},
+            {label:'Негатив', data:YEARLY_DATA.map(d=>d.neg), backgroundColor:'#fca5a5', stack:'s'}
+        ]
+    },
+    options:{responsive:true, maintainAspectRatio:false,
+        plugins:{legend:{position:'bottom', labels:{font:{size:11}, padding:12, boxWidth:12}}},
+        scales:{x:{stacked:true, grid:{display:false}}, y:{stacked:true, grid:{color:'rgba(0,0,0,0.05)'}}}
+    }
+});
+
+const maxC = Math.max(...TOP_WORDS.map(w=>w.count));
+const wc = document.getElementById('wordCloud');
+const wordColors = {
+    pos: {bg:'#d1fae5', txt:'#065f46'},
+    neg: {bg:'#fee2e2', txt:'#991b1b'},
+    neu: {bg:'#f1f5f9', txt:'#475569'}
+};
+const posWords = new Set(['преподаватели','хороший','спасибо','знания','лучший','советую','рекомендую','практику','керемет','хорошие','учусь','отметить','образование','учиться']);
+const negWords = new Set(['деньги','поступайте','шарага','отзывы','здание','вообще','сюда','поступать','ничего']);
+TOP_WORDS.forEach(w=>{
+    const cat = posWords.has(w.word)?'pos': negWords.has(w.word)?'neg':'neu';
+    const sz = Math.round(11 + (w.count/maxC)*16);
+    const el = document.createElement('span');
+    el.textContent = w.word;
+    el.title = `${w.count} упоминаний`;
+    el.style.cssText = `font-size:${sz}px;background:${wordColors[cat].bg};color:${wordColors[cat].txt};padding:3px 10px;border-radius:6px;cursor:default;font-weight:${w.count>15?600:400}`;
+    wc.appendChild(el);
+});
+
+function stars(n){return '★'.repeat(n)+'☆'.repeat(5-n)}
+function ratingCol(r){return r>=4?'#059669':r<=2?'#dc2626':'#d97706'}
+function renderLiked(){
+    const el=document.getElementById('likedList');
+    el.innerHTML=TOP_LIKED.map(rv=>`
+    <div style="border-bottom:1px solid #f1f5f9;padding:10px 0">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+        <span style="color:${ratingCol(rv.rating)};font-size:13px;font-weight:600">${stars(rv.rating)}</span>
+        <span style="font-weight:600;font-size:13px">${rv.user_name}</span>
+        <span style="margin-left:auto;color:#d97706;font-size:12px;font-weight:600">♥ ${rv.likes}</span>
+      </div>
+      <div style="font-size:11px;color:#94a3b8;margin-bottom:4px">${rv.review_date}</div>
+      <div style="font-size:13px;color:#475569;line-height:1.5">${rv.text?rv.text.slice(0,220)+(rv.text.length>220?'...':''):''}</div>
+    </div>`).join('');
+}
+renderLiked();
+
+let curFilter=0;
+function renderRecent(){
+    const el=document.getElementById('recentList');
+    const data=curFilter===0?RECENT:RECENT.filter(r=>r.rating===curFilter);
+    el.innerHTML=data.length?data.map(rv=>`
+    <div style="border-bottom:1px solid #f1f5f9;padding:10px 0">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+        <span style="color:${ratingCol(rv.rating)};font-size:13px;font-weight:600">${stars(rv.rating)}</span>
+        <span style="font-weight:600;font-size:13px">${rv.user_name}</span>
+        <span style="margin-left:auto;font-size:11px;color:#94a3b8">${rv.review_date}</span>
+      </div>
+      <div style="font-size:13px;color:#475569;line-height:1.5">${rv.text?rv.text.slice(0,180)+(rv.text.length>180?'...':''):''}</div>
+    </div>`).join(''):'<div style="color:#94a3b8;padding:1rem;font-size:13px">Нет отзывов</div>';
+}
+renderRecent();
+
+document.querySelectorAll('.review-filter-btn').forEach(btn=>{
+    btn.addEventListener('click',function(){
+        document.querySelectorAll('.review-filter-btn').forEach(b=>b.classList.remove('active'));
+        this.classList.add('active');
+        curFilter=parseInt(this.dataset.r);
+        renderRecent();
+    });
+});
+</script>
+<style>
+.review-filter-btn{background:transparent;border:1px solid #e2e8f0;border-radius:6px;padding:3px 10px;font-size:12px;cursor:pointer;color:#64748b;font-family:inherit}
+.review-filter-btn.active{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.btn-primary{display:inline-flex;align-items:center;gap:6px;background:#1d4ed8;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;font-family:inherit}
+.btn-primary:hover{background:#1e40af}
+</style>
+{% endblock %}

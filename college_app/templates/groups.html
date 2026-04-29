@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Группы{% endblock %}
+{% block topbar_title %}Группы{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">Группы</div>
+        <div class="page-subtitle">Всего групп: {{ groups|length }}</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Группа</th><th>Специальность</th><th>Курс</th><th>Смена</th><th>Студентов</th><th>Средний балл</th><th>Посещаемость</th></tr></thead>
+            <tbody>
+            {% for g in groups %}
+            <tr>
+                <td style="font-weight:700;">{{ g.name }}</td>
+                <td style="font-size:12px;color:var(--muted);">{{ g.specialty.name }}</td>
+                <td>{{ g.year_of_study }}-й</td>
+                <td>{{ g.shift }}-я</td>
+                <td><strong>{{ g.student_count }}</strong></td>
+                <td>
+                    {% if g.avg_grade %}
+                    <span class="{% if g.avg_grade >= 75 %}grade-high{% elif g.avg_grade >= 55 %}grade-mid{% else %}grade-low{% endif %}">
+                        {{ g.avg_grade|floatformat:1 }}
+                    </span>
+                    {% else %}—{% endif %}
+                </td>
+                <td>
+                    {% if g.total_att %}
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <div class="progress-bar-wrap" style="width:90px;">
+                            <div class="progress-bar {% if g.present < g.total_att|add:'-50' %}red{% else %}green{% endif %}" style="width:{% widthratio g.present g.total_att 100 %}%"></div>
+                        </div>
+                        <span style="font-size:12px;font-weight:600;">{% widthratio g.present g.total_att 100 %}%</span>
+                    </div>
+                    {% else %}—{% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

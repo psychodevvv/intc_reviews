@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% block title %}Студенты{% endblock %}
+{% block topbar_title %}Студенты{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">Список студентов</div>
+        <div class="page-subtitle">Всего: {{ page_obj.paginator.count }}</div>
+    </div>
+</div>
+
+<form method="get" class="filter-bar">
+    <input type="text" name="q" value="{{ search }}" placeholder="Поиск по фамилии или имени...">
+    <select name="group">
+        <option value="">Все группы</option>
+        {% for g in groups %}<option value="{{ g.name }}" {% if group_filter == g.name %}selected{% endif %}>{{ g.name }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primary">Найти</button>
+    {% if search or group_filter %}<a href="{% url 'students_list' %}" class="btn btn-outline">Сбросить</a>{% endif %}
+</form>
+
+<div class="card">
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>#</th><th>Студент</th><th>Группа</th><th>Email</th><th>Средний балл</th><th>Пропуски</th><th>Посещаемость</th></tr></thead>
+            <tbody>
+            {% for st in page_obj %}
+            <tr>
+                <td style="color:var(--muted);">{{ forloop.counter }}</td>
+                <td><a href="{% url 'student_detail' st.pk %}" style="color:var(--primary);font-weight:600;">{{ st.full_name }}</a></td>
+                <td><span style="background:var(--primary-light);color:var(--primary);padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600;">{{ st.group.name }}</span></td>
+                <td style="color:var(--muted);font-size:12px;">{{ st.email|default:"—" }}</td>
+                <td>
+                    {% if st.avg_grade %}
+                    <span class="{% if st.avg_grade >= 75 %}grade-high{% elif st.avg_grade >= 55 %}grade-mid{% else %}grade-low{% endif %}">
+                        {{ st.avg_grade|floatformat:1 }}
+                    </span>
+                    {% else %}—{% endif %}
+                </td>
+                <td>{% if st.absent_count %}<span class="badge badge-absent">{{ st.absent_count }}</span>{% else %}<span style="color:var(--muted);">0</span>{% endif %}</td>
+                <td>
+                    {% if st.total_att %}
+                    <div style="display:flex;align-items:center;gap:7px;">
+                        <div class="progress-bar-wrap" style="width:70px;">
+                            <div class="progress-bar {% if st.present_count < st.total_att|add:'-5' %}red{% else %}green{% endif %}" style="width:{% widthratio st.present_count st.total_att 100 %}%"></div>
+                        </div>
+                        <span style="font-size:11px;color:var(--muted);">{% widthratio st.present_count st.total_att 100 %}%</span>
+                    </div>
+                    {% else %}—{% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" style="text-align:center;color:var(--muted);padding:32px;">Студенты не найдены</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if page_obj.has_other_pages %}
+<div class="pagination">
+    {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&q={{ search }}&group={{ group_filter }}" class="page-link">‹</a>{% endif %}
+    {% for num in page_obj.paginator.page_range %}
+        {% if page_obj.number == num %}<span class="page-link current">{{ num }}</span>
+        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}<a href="?page={{ num }}&q={{ search }}&group={{ group_filter }}" class="page-link">{{ num }}</a>{% endif %}
+    {% endfor %}
+    {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&q={{ search }}&group={{ group_filter }}" class="page-link">›</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}Оценки{% endblock %}
+{% block topbar_title %}Оценки{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">Журнал оценок</div>
+        <div class="page-subtitle">Всего записей: {{ page_obj.paginator.count }}</div>
+    </div>
+</div>
+
+<form method="get" class="filter-bar">
+    <select name="exam">
+        <option value="">Все типы</option>
+        <option value="midterm" {% if exam_filter == 'midterm' %}selected{% endif %}>Рубежный контроль</option>
+        <option value="final"   {% if exam_filter == 'final'   %}selected{% endif %}>Итоговый экзамен</option>
+        <option value="quiz"    {% if exam_filter == 'quiz'    %}selected{% endif %}>Текущая оценка</option>
+    </select>
+    <select name="group">
+        <option value="">Все группы</option>
+        {% for g in groups %}<option value="{{ g.name }}" {% if group_filter == g.name %}selected{% endif %}>{{ g.name }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primary">Применить</button>
+    {% if exam_filter or group_filter %}<a href="{% url 'grades_list' %}" class="btn btn-outline">Сбросить</a>{% endif %}
+</form>
+
+<div class="card">
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>#</th><th>Студент</th><th>Группа</th><th>Предмет</th><th>Тип контроля</th><th>Балл</th><th>Дата</th></tr></thead>
+            <tbody>
+            {% for g in page_obj %}
+            <tr>
+                <td style="color:var(--muted);">{{ forloop.counter }}</td>
+                <td><a href="{% url 'student_detail' g.student.pk %}" style="color:var(--primary);font-weight:600;">{{ g.student.full_name }}</a></td>
+                <td style="font-size:12px;color:var(--muted);">{{ g.student.group.name }}</td>
+                <td style="font-size:12px;">{{ g.subject.name }}</td>
+                <td><span class="badge badge-{{ g.exam_type }}">{{ g.get_exam_type_display }}</span></td>
+                <td>
+                    <span class="{% if g.grade_value >= 75 %}grade-high{% elif g.grade_value >= 55 %}grade-mid{% else %}grade-low{% endif %}">
+                        {{ g.grade_value }}
+                    </span>
+                </td>
+                <td style="color:var(--muted);font-size:12px;">{{ g.grade_date|date:"d.m.Y" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" style="text-align:center;color:var(--muted);padding:32px;">Записи не найдены</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if page_obj.has_other_pages %}
+<div class="pagination">
+    {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&exam={{ exam_filter }}&group={{ group_filter }}" class="page-link">‹</a>{% endif %}
+    {% for num in page_obj.paginator.page_range %}
+        {% if page_obj.number == num %}<span class="page-link current">{{ num }}</span>
+        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}<a href="?page={{ num }}&exam={{ exam_filter }}&group={{ group_filter }}" class="page-link">{{ num }}</a>{% endif %}
+    {% endfor %}
+    {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&exam={{ exam_filter }}&group={{ group_filter }}" class="page-link">›</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

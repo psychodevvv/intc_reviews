@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% block title %}Все отзывы{% endblock %}
+{% block topbar_title %}Все отзывы{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">Все отзывы</div>
+        <div class="page-subtitle">Всего: {{ total }} отзывов с 2ГИС</div>
+    </div>
+</div>
+
+<div class="card" style="margin-bottom:1.25rem">
+    <form method="get" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+        <div style="flex:1;min-width:200px">
+            <label style="display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:#64748b;margin-bottom:5px">Поиск</label>
+            <input type="text" name="q" value="{{ search }}" placeholder="Автор или текст..." style="width:100%;height:36px;border:1px solid #e2e8f0;border-radius:8px;padding:0 12px;font-size:13px;font-family:inherit">
+        </div>
+        <div>
+            <label style="display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:#64748b;margin-bottom:5px">Рейтинг</label>
+            <select name="rating" style="height:36px;border:1px solid #e2e8f0;border-radius:8px;padding:0 12px;font-size:13px;font-family:inherit;background:#fff">
+                <option value="">Все</option>
+                {% for i in "54321" %}<option value="{{ i }}" {% if rating_filter == i %}selected{% endif %}>{{ i }}★</option>{% endfor %}
+            </select>
+        </div>
+        <div>
+            <label style="display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:#64748b;margin-bottom:5px">Тональность</label>
+            <select name="sentiment" style="height:36px;border:1px solid #e2e8f0;border-radius:8px;padding:0 12px;font-size:13px;font-family:inherit;background:#fff">
+                <option value="">Все</option>
+                <option value="positive" {% if sentiment_filter == 'positive' %}selected{% endif %}>Позитивные (4–5★)</option>
+                <option value="negative" {% if sentiment_filter == 'negative' %}selected{% endif %}>Негативные (1–2★)</option>
+                <option value="neutral"  {% if sentiment_filter == 'neutral' %}selected{% endif %}>Нейтральные (3★)</option>
+            </select>
+        </div>
+        <div style="display:flex;gap:8px">
+            <button type="submit" style="height:36px;padding:0 20px;background:#1d4ed8;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">Найти</button>
+            <a href="{% url 'reviews_list' %}" style="height:36px;padding:0 16px;border:1px solid #e2e8f0;border-radius:8px;font-size:13px;color:#64748b;display:flex;align-items:center;text-decoration:none">Сброс</a>
+        </div>
+    </form>
+</div>
+
+<div class="card" style="padding:0">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Автор</th>
+                <th>Рейтинг</th>
+                <th>Тональность</th>
+                <th>Текст отзыва</th>
+                <th>Дата</th>
+                <th>Лайки</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for rv in page_obj %}
+            <tr>
+                <td style="font-weight:600;white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis">{{ rv.user_name }}</td>
+                <td>
+                    <span class="badge {% if rv.rating >= 4 %}badge-success{% elif rv.rating <= 2 %}badge-danger{% else %}badge-warning{% endif %}">
+                        {{ rv.rating }}★
+                    </span>
+                </td>
+                <td>
+                    <span class="badge {% if rv.sentiment == 'positive' %}badge-success{% elif rv.sentiment == 'negative' %}badge-danger{% else %}badge-warning{% endif %}">
+                        {{ rv.sentiment_label }}
+                    </span>
+                </td>
+                <td style="max-width:380px;color:#475569;font-size:13px">
+                    {% if rv.text %}
+                        {{ rv.text|truncatechars:150 }}
+                    {% else %}
+                        <span style="color:#cbd5e1;font-style:italic">Без текста</span>
+                    {% endif %}
+                </td>
+                <td style="white-space:nowrap;color:#64748b;font-size:12px">{{ rv.review_date|date:"d.m.Y" }}</td>
+                <td>
+                    {% if rv.likes > 0 %}
+                        <span style="color:#d97706;font-weight:600;font-size:13px">♥ {{ rv.likes }}</span>
+                    {% else %}
+                        <span style="color:#cbd5e1">—</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:2rem">Отзывы не найдены</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if page_obj.has_other_pages %}
+<div class="pagination">
+    {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}&q={{ search }}&rating={{ rating_filter }}&sentiment={{ sentiment_filter }}" class="page-btn">← Пред</a>
+    {% endif %}
+    {% for num in page_obj.paginator.page_range %}
+        {% if page_obj.number == num %}
+            <span class="page-btn active">{{ num }}</span>
+        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <a href="?page={{ num }}&q={{ search }}&rating={{ rating_filter }}&sentiment={{ sentiment_filter }}" class="page-btn">{{ num }}</a>
+        {% endif %}
+    {% endfor %}
+    {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}&q={{ search }}&rating={{ rating_filter }}&sentiment={{ sentiment_filter }}" class="page-btn">След →</a>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

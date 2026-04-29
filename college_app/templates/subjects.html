@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}Предметы{% endblock %}
+{% block topbar_title %}Предметы{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">Предметы</div>
+        <div class="page-subtitle">Всего: {{ subjects|length }}</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Предмет</th><th>Часов всего</th><th>Всего оценок</th><th>Средний балл</th><th>Записей посещаемости</th></tr></thead>
+            <tbody>
+            {% for s in subjects %}
+            <tr>
+                <td style="font-weight:600;">{{ s.name }}</td>
+                <td>{{ s.hours_total }}</td>
+                <td style="color:var(--muted);">{{ s.total_grades }}</td>
+                <td>
+                    {% if s.avg_grade %}
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <div class="progress-bar-wrap" style="width:80px;">
+                            <div class="progress-bar {% if s.avg_grade >= 75 %}green{% elif s.avg_grade >= 55 %}{% else %}red{% endif %}" style="width:{{ s.avg_grade }}%"></div>
+                        </div>
+                        <span class="{% if s.avg_grade >= 75 %}grade-high{% elif s.avg_grade >= 55 %}grade-mid{% else %}grade-low{% endif %}">{{ s.avg_grade|floatformat:1 }}</span>
+                    </div>
+                    {% else %}—{% endif %}
+                </td>
+                <td style="color:var(--muted);">{{ s.total_att }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
